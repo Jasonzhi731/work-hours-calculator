@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>彈性工時與下午公出計算機</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --primary-hover: #4338ca;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --lunch: #cbd5e1;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .rule-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .pill strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .sub-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    input[type="time"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="time"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .quick-times {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toggle-row span {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .result-hero {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .result-hero.normal-mode {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+
+    .result-label {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-bottom: 4px;
+    }
+
+    .result-time-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .result-time {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .result-desc {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      opacity: 0.95;
+    }
+
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .breakdown {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .timeline-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .timeline-bar {
+      position: relative;
+      height: 26px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .seg-punch {
+      background: #4f46e5;
+    }
+
+    .seg-lunch {
+      background: repeating-linear-gradient(
+        45deg,
+        #cbd5e1,
+        #cbd5e1 6px,
+        #e2e8f0 6px,
+        #e2e8f0 12px
+      );
+      color: #475569;
+    }
+
+    .seg-trip {
+      background: #0ea5e9;
+      opacity: 0.85;
+    }
+
+    .seg-overlap {
+      background: repeating-linear-gradient(
+        -45deg,
+        #4f46e5,
+        #4f46e5 6px,
+        #0ea5e9 6px,
+        #0ea5e9 12px
+      );
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .alert-amber {
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .alert-emerald {
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    .alert-rose {
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+    }
+
+    .table-card {
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      background: #f8fafc;
+    }
+
+    tr.clickable {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    tr.clickable:hover {
+      background: var(--primary-soft);
+    }
+
+    tr.active-row {
+      background: var(--primary-soft);
+      font-weight: 600;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .tag-ok {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .tag-makeup {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .verify-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .verify-result {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>彈性工時 × 下午公出計算機</h1>
+      <p>針對「刷卡時數 ＋ 公出時數」疊加計算，且 12:30～13:30 固定扣除午休的考勤規則設計。</p>
+      <div class="rule-pills">
+        <span class="pill">彈性上班：<strong>08:00 ～ 10:00</strong></span>
+        <span class="pill">午休扣除：<strong>12:30 ～ 13:30 (1h)</strong></span>
+        <span class="pill">公出上限：<strong>18:00</strong></span>
+        <span class="pill">每日目標：<strong>8 小時</strong></span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 左側輸入區 -->
+      <div class="card">
+        <div class="card-title">出勤設定</div>
+
+        <div class="toggle-row">
+          <span>今日有下午公出</span>
+          <label class="switch">
+            <input type="checkbox" id="hasTrip" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="clockIn">上班打卡時間 <span class="sub-hint">(彈性 08:00–10:00)</span></label>
+          <input type="time" id="clockIn" value="09:30" />
+          <div class="quick-times" id="quickInChips">
+            <button type="button" class="chip" data-time="08:00">08:00</button>
+            <button type="button" class="chip" data-time="08:30">08:30</button>
+            <button type="button" class="chip" data-time="09:00">09:00</button>
+            <button type="button" class="chip" data-time="09:15">09:15</button>
+            <button type="button" class="chip active" data-time="09:30">09:30</button>
+            <button type="button" class="chip" data-time="10:00">10:00</button>
+          </div>
+        </div>
+
+        <div id="tripFields">
+          <div class="row-2 field">
+            <div>
+              <label for="tripStart">公出開始</label>
+              <input type="time" id="tripStart" value="13:30" />
+            </div>
+            <div>
+              <label for="tripEnd">公出結束 <span class="sub-hint">(上限 18:00)</span></label>
+              <input type="time" id="tripEnd" value="18:00" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="targetHours">每日應滿工時 <span class="sub-hint">(小時)</span></label>
+          <input type="number" id="targetHours" value="8" min="1" max="12" step="0.5" />
+        </div>
+
+        <div class="verify-box">
+          <div class="field">
+            <label for="customOut">手動反查：如果我預計在這個時間打卡下班</label>
+            <input type="time" id="customOut" value="" />
+            <div class="verify-result" id="verifyResult">
+              輸入時間可試算實際總工時（是否達標或超時）。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側結果區 -->
+      <div class="card">
+        <div class="card-title">計算結果</div>
+
+        <div class="result-hero" id="resultHero">
+          <div class="result-label" id="resultLabel">建議下班／補刷卡時間</div>
+          <div class="result-time-row">
+            <div class="result-time" id="resultTime">14:00</div>
+            <span class="badge" id="resultBadge">需送補刷卡</span>
+          </div>
+          <div class="result-desc" id="resultDesc"></div>
+        </div>
+
+        <div class="breakdown">
+          <div class="stat">
+            <div class="stat-label">刷卡計算工時</div>
+            <div class="stat-value" id="statPunch">3.5 小時</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">公出計算工時</div>
+            <div class="stat-value" id="statTrip">4.5 小時</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">整天合計</div>
+            <div class="stat-value" id="statTotal">8.0 小時</div>
+          </div>
+        </div>
+
+        <div class="timeline-box">
+          <div class="timeline-header">
+            <span>08:00</span>
+            <span>12:30–13:30 午休</span>
+            <span>19:00</span>
+          </div>
+          <div class="timeline-bar" id="timelineBar"></div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot" style="background:#4f46e5"></i>刷卡區間</span>
+            <span class="legend-item"><i class="dot" style="background:#cbd5e1"></i>午休扣除</span>
+            <span class="legend-item"><i class="dot" style="background:#0ea5e9"></i>公出時段</span>
+            <span class="legend-item"><i class="dot" style="background:linear-gradient(135deg,#4f46e5 50%,#0ea5e9 50%)"></i>系統疊加區</span>
+          </div>
+        </div>
+
+        <div class="alert alert-amber" id="adviceBox"></div>
+      </div>
+    </div>
+
+    <!-- 快速對照表 -->
+    <div class="card table-card">
+      <div class="card-title">
+        <span>常見上班時間對照表 <span class="sub-hint">(點選任一列可直接代入上方試算)</span></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>上班打卡</th>
+              <th>上午工時 (~12:30)</th>
+              <th>應補／下班卡時間</th>
+              <th>性質</th>
+              <th>刷卡 + 公出合計</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LUNCH_START = 12 * 60 + 30; // 12:30 (750)
+    const LUNCH_END = 13 * 60 + 30;   // 13:30 (810)
+    const DAY_VIEW_START = 8 * 60;    // 08:00
+    const DAY_VIEW_END = 19 * 60;     // 19:00
+
+    const els = {
+      hasTrip: document.getElementById("hasTrip"),
+      tripFields: document.getElementById("tripFields"),
+      clockIn: document.getElementById("clockIn"),
+      tripStart: document.getElementById("tripStart"),
+      tripEnd: document.getElementById("tripEnd"),
+      targetHours: document.getElementById("targetHours"),
+      customOut: document.getElementById("customOut"),
+      verifyResult: document.getElementById("verifyResult"),
+      resultHero: document.getElementById("resultHero"),
+      resultLabel: document.getElementById("resultLabel"),
+      resultTime: document.getElementById("resultTime"),
+      resultBadge: document.getElementById("resultBadge"),
+      resultDesc: document.getElementById("resultDesc"),
+      statPunch: document.getElementById("statPunch"),
+      statTrip: document.getElementById("statTrip"),
+      statTotal: document.getElementById("statTotal"),
+      timelineBar: document.getElementById("timelineBar"),
+      adviceBox: document.getElementById("adviceBox"),
+      refTableBody: document.getElementById("refTableBody"),
+      quickChips: document.querySelectorAll("#quickInChips .chip"),
+    };
+
+    function parseTime(str) {
+      if (!str || !str.includes(":")) return null;
+      const [h, m] = str.split(":").map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function formatTime(mins) {
+      const clamped = Math.max(0, Math.round(mins));
+      const h = Math.floor(clamped / 60) % 24;
+      const m = clamped % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function formatHours(mins) {
+      const h = mins / 60;
+      return Number.isInteger(h) ? `${h}.0 小時` : `${h.toFixed(2).replace(/\.?0+$/, "")} 小時`;
+    }
+
+    // 計算任一時段扣除午休 (12:30~13:30) 後的淨工時（分鐘）
+    function netMinutes(start, end) {
+      if (start == null || end == null || end <= start) return 0;
+      const total = end - start;
+      const overlapLunch = Math.max(0, Math.min(end, LUNCH_END) - Math.max(start, LUNCH_START));
+      return Math.max(0, total - overlapLunch);
+    }
+
+    // 已知上班時間與需要的刷卡淨工時，反推下班打卡時間
+    function findClockOut(inMin, neededNetMin) {
+      if (neededNetMin <= 0) return inMin;
+      if (inMin < LUNCH_START) {
+        const morningAvail = LUNCH_START - inMin;
+        if (neededNetMin <= morningAvail) {
+          return inMin + neededNetMin;
+        }
+        return LUNCH_END + (neededNetMin - morningAvail);
+      }
+      if (inMin < LUNCH_END) {
+        return LUNCH_END + neededNetMin;
+      }
+      return inMin + neededNetMin;
+    }
+
+    function renderTimeline(inMin, outMin, hasTrip, tripStart, tripEnd) {
+      const span = DAY_VIEW_END - DAY_VIEW_START;
+      const pct = (m) => `${Math.max(0, Math.min(100, ((m - DAY_VIEW_START) / span) * 100))}%`;
+      const widthPct = (s, e) => {
+        const cs = Math.max(DAY_VIEW_START, s);
+        const ce = Math.min(DAY_VIEW_END, e);
+        return ce > cs ? `${((ce - cs) / span) * 100}%` : "0%";
+      };
+
+      let html = "";
+
+      // 刷卡區間
+      if (outMin > inMin) {
+        html += `<div class="seg seg-punch" style="left:${pct(inMin)};width:${widthPct(inMin, outMin)}" title="刷卡區間 ${formatTime(inMin)}–${formatTime(outMin)}">刷卡</div>`;
+      }
+
+      // 公出區間
+      if (hasTrip && tripEnd > tripStart) {
+        html += `<div class="seg seg-trip" style="left:${pct(tripStart)};width:${widthPct(tripStart, tripEnd)}" title="公出 ${formatTime(tripStart)}–${formatTime(tripEnd)}">公出</div>`;
+
+        // 疊加區間
+        const ovStart = Math.max(inMin, tripStart);
+        const ovEnd = Math.min(outMin, tripEnd);
+        if (ovEnd > ovStart) {
+          html += `<div class="seg seg-overlap" style="left:${pct(ovStart)};width:${widthPct(ovStart, ovEnd)}" title="刷卡與公出疊加時段 ${formatTime(ovStart)}–${formatTime(ovEnd)}">疊加</div>`;
+        }
+      }
+
+      // 午休標示（壓在最上層以提醒扣除）
+      html += `<div class="seg seg-lunch" style="left:${pct(LUNCH_START)};width:${widthPct(LUNCH_START, LUNCH_END)}" title="午休扣除 12:30–13:30">午休</div>`;
+
+      els.timelineBar.innerHTML = html;
+    }
+
+    function updateVerify(inMin, hasTrip, tripMins, targetMins) {
+      const customMin = parseTime(els.customOut.value);
+      if (customMin == null) {
+        els.verifyResult.textContent = "輸入下班時間可試算整天總工時（是否達標或超時）。";
+        return;
+      }
+      if (customMin <= inMin) {
+        els.verifyResult.innerHTML = `<span style="color:var(--rose);font-weight:600;">下班時間需晚於上班時間。</span>`;
+        return;
+      }
+      const punchMins = netMinutes(inMin, customMin);
+      const totalMins = punchMins + (hasTrip ? tripMins : 0);
+      const diff = totalMins - targetMins;
+      const diffText =
+        diff === 0
+          ? `<strong style="color:var(--emerald)">剛好達標！</strong>`
+          : diff > 0
+          ? `<strong style="color:var(--amber)">多出 ${diff} 分鐘（${(diff / 60).toFixed(2).replace(/\.?0+$/, "")} 小時）</strong>`
+          : `<strong style="color:var(--rose)">還差 ${Math.abs(diff)} 分鐘（${(Math.abs(diff) / 60).toFixed(2).replace(/\.?0+$/, "")} 小時）</strong>`;
+
+      els.verifyResult.innerHTML = `刷卡 <strong>${formatHours(punchMins)}</strong> ＋ 公出 <strong>${formatHours(hasTrip ? tripMins : 0)}</strong> ＝ <strong>${formatHours(totalMins)}</strong>（${diffText}）`;
+    }
+
+    function updateTable(hasTrip, tripMins, targetMins) {
+      const presets = ["08:00", "08:30", "09:00", "09:15", "09:30", "09:45", "10:00"];
+      const currentIn = els.clockIn.value;
+      const neededPunch = Math.max(0, targetMins - (hasTrip ? tripMins : 0));
+
+      els.refTableBody.innerHTML = presets
+        .map((t) => {
+          const inMin = parseTime(t);
+          const morningMin = netMinutes(inMin, LUNCH_START);
+          const outMin = findClockOut(inMin, neededPunch);
+          const outStr = formatTime(outMin);
+          const needsMakeup = hasTrip && outMin > LUNCH_START;
+          const badge = !hasTrip
+            ? `<span class="tag tag-ok">正常下班</span>`
+            : needsMakeup
+            ? `<span class="tag tag-makeup">需補刷卡</span>`
+            : `<span class="tag tag-ok">午休前可打</span>`;
+          const activeClass = t === currentIn ? "active-row" : "";
+          const punchHours = netMinutes(inMin, outMin);
+          const totalHours = punchHours + (hasTrip ? tripMins : 0);
+
+          return `
+            <tr class="clickable ${activeClass}" data-time="${t}">
+              <td><strong>${t}</strong></td>
+              <td>${formatHours(morningMin)}</td>
+              <td><strong style="color:var(--primary)">${outStr}</strong></td>
+              <td>${badge}</td>
+              <td>${formatHours(punchHours)} + ${formatHours(hasTrip ? tripMins : 0)} = <strong>${formatHours(totalHours)}</strong></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll("#refTableBody tr").forEach((row) => {
+        row.addEventListener("click", () => {
+          els.clockIn.value = row.dataset.time;
+          syncQuickChips();
+          calculate();
+        });
+      });
+    }
+
+    function syncQuickChips() {
+      const val = els.clockIn.value;
+      els.quickChips.forEach((c) => {
+        c.classList.toggle("active", c.dataset.time === val);
+      });
+    }
+
+    function calculate() {
+      const hasTrip = els.hasTrip.checked;
+      els.tripFields.style.display = hasTrip ? "block" : "none";
+
+      const inMin = parseTime(els.clockIn.value) ?? 9 * 60 + 30;
+      const tripStart = parseTime(els.tripStart.value) ?? 13 * 60 + 30;
+      const tripEnd = parseTime(els.tripEnd.value) ?? 18 * 60;
+      const targetHours = parseFloat(els.targetHours.value) || 8;
+      const targetMins = Math.round(targetHours * 60);
+
+      const tripMins = hasTrip ? netMinutes(tripStart, tripEnd) : 0;
+      const neededPunchMins = Math.max(0, targetMins - tripMins);
+      const outMin = findClockOut(inMin, neededPunchMins);
+      const actualPunchMins = netMinutes(inMin, outMin);
+      const totalMins = actualPunchMins + tripMins;
+
+      els.resultTime.textContent = formatTime(outMin);
+      els.statPunch.textContent = formatHours(actualPunchMins);
+      els.statTrip.textContent = formatHours(tripMins);
+      els.statTotal.textContent = formatHours(totalMins);
+
+      if (!hasTrip) {
+        els.resultHero.classList.add("normal-mode");
+        els.resultLabel.textContent = "正常彈性下班時間";
+        els.resultBadge.textContent = "無公出";
+        els.resultDesc.textContent = `${formatTime(inMin)} 上班，扣除午休 1 小時，於 ${formatTime(outMin)} 下班即滿 ${targetHours} 小時。`;
+        els.adviceBox.className = "alert alert-emerald";
+        els.adviceBox.innerHTML = `今日無公出，依公司彈性工時規則於 <strong>${formatTime(outMin)}</strong> 正常打卡下班即可。`;
+      } else {
+        els.resultHero.classList.remove("normal-mode");
+        els.resultLabel.textContent = outMin > LUNCH_START ? "建議補刷下班卡時間" : "建議下班／出發打卡時間";
+
+        if (outMin > LUNCH_START) {
+          const shortMins = neededPunchMins - netMinutes(inMin, LUNCH_START);
+          els.resultBadge.textContent = "需送補刷卡";
+          els.resultDesc.textContent = `上午工時還差 ${shortMins} 分鐘，因 12:30–13:30 午休不計工時，需跨過 13:30 補至 ${formatTime(outMin)}。`;
+          els.adviceBox.className = "alert alert-amber";
+          els.adviceBox.innerHTML = `
+            <strong>操作提醒：</strong>下午公出單照填 <strong>${formatTime(tripStart)}～${formatTime(tripEnd)}</strong>（${formatHours(tripMins)}），
+            並送一張 <strong>${formatTime(outMin)} 的補下班卡</strong>，系統把兩者相加後整天就會剛好湊滿 <strong>${formatHours(totalMins)}</strong>。
+          `;
+        } else {
+          els.resultBadge.textContent = "午休前已滿";
+          els.resultDesc.textContent = `你在 12:30 午休前就已做滿所需的 ${formatHours(neededPunchMins)}，不需用到下午補刷卡。`;
+          els.adviceBox.className = "alert alert-emerald";
+          els.adviceBox.innerHTML = `
+            <strong>不用補刷卡：</strong>只要在 <strong>${formatTime(outMin)} ～ 12:30</strong> 之間打卡離開去公出（若待到 12:30 會稍微多出 ${formatHours(netMinutes(inMin, LUNCH_START) - neededPunchMins)}），搭配下午公出即已滿 ${targetHours} 小時。
+          `;
+        }
+      }
+
+      renderTimeline(inMin, outMin, hasTrip, tripStart, tripEnd);
+      updateVerify(inMin, hasTrip, tripMins, targetMins);
+      updateTable(hasTrip, tripMins, targetMins);
+    }
+
+    els.quickChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        els.clockIn.value = chip.dataset.time;
+        syncQuickChips();
+        calculate();
+      });
+    });
+
+    [els.hasTrip, els.clockIn, els.tripStart, els.tripEnd, els.targetHours, els.customOut].forEach((el) => {
+      el.addEventListener("input", () => {
+        syncQuickChips();
+        calculate();
+      });
+      el.addEventListener("change", () => {
+        syncQuickChips();
+        calculate();
+      });
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
